@@ -1,0 +1,80 @@
+:root {
+  color-scheme: dark;
+  --ground: #17151f;
+  --panel: #221f2d;
+  --line: #373248;
+  --text: #f1eef8;
+  --quiet: #aea7c2;
+  --good: #7fd8a4;
+  --bad: #ff9d8a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font:
+    16px / 1.5 "Segoe UI Variable Text",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+}
+
+main {
+  display: grid;
+  gap: 24px;
+  align-content: center;
+  min-height: 100vh;
+  max-width: 480px;
+  margin: auto;
+  padding: 24px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 40px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+section {
+  padding: 20px 24px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.state {
+  color: var(--quiet);
+}
+
+.state[data-state="Running"] {
+  color: var(--good);
+}
+
+.state[data-state="Down"] {
+  color: var(--bad);
+}

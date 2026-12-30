@@ -1,0 +1,9 @@
+packages:
+  - apps/web
+  - apps/desktop
+allowBuilds:
+  esbuild: true
+  electron: true
+  sharp: false
+minimumReleaseAgeExclude:
+  - electron@45.8.3

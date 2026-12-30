@@ -1,0 +1,111 @@
+# Local development services. Start everything with `pnpm dev`.
+# All ports are reachable from this computer only.
+name: chobblr
+
+x-api: &api
+  image: chobblr-api-dev
+  init: true
+  volumes:
+    - ./apps/api:/app
+    - api-target:/app/target
+    - cargo-registry:/usr/local/cargo/registry
+  environment: &api-env
+    APP_NAME: Chobblr
+    APP_ENV: local
+    APP_DEBUG: "true"
+    APP_KEY: ${APP_KEY:?Run pnpm dev, which creates .env}
+    APP_ORIGINS: app://chobblr,http://localhost:3000
+    LOG_CHANNEL: stderr
+    SERVER_HOST: 0.0.0.0
+    DB_CONNECTION: postgres
+    DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres/chobblr
+    REDIS_URL: redis://redis:6379
+    CACHE_STORE: redis
+    SESSION_DRIVER: redis
+    QUEUE_CONNECTION: redis
+    BROADCAST_CONNECTION: reverb
+    REVERB_APP_ID: &reverb-id chobblr
+    REVERB_APP_KEY: ${REVERB_APP_KEY}
+    REVERB_APP_SECRET: ${REVERB_APP_SECRET}
+    REVERB_HOST: reverb
+    REVERB_PORT: "8080"
+    REVERB_SCHEME: http
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+services:
+  api:
+    <<: *api
+    build: { context: infra/dev, dockerfile: api.Dockerfile }
+    command: sh -c "cargo run -- migrate --force && exec cargo run"
+    ports: ["127.0.0.1:8100:8000"]
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8000/up"]
+      interval: 2s
+      start_period: 300s
+      start_interval: 1s
+    develop:
+      watch:
+        - { action: restart, path: apps/api/src }
+        - { action: restart, path: apps/api/database }
+        - { action: restart, path: apps/api/Cargo.toml }
+
+  # `pnpm api:test`. Tests reset their database, so they get a temporary one of their own.
+  api-test:
+    <<: *api
+    profiles: [test]
+    command: cargo test
+    environment:
+      <<: *api-env
+      APP_ORIGINS: app://chobblr
+      DATABASE_URL: postgres://postgres:test@postgres-test/chobblr_test
+    depends_on:
+      postgres-test: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  postgres-test:
+    profiles: [test]
+    image: postgres:18-alpine
+    environment: { POSTGRES_DB: chobblr_test, POSTGRES_PASSWORD: test }
+    tmpfs: [/var/lib/postgresql]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres -d chobblr_test"], interval: 1s, retries: 60 }
+
+  worker:
+    <<: *api
+    command: cargo run --quiet -- queue:work
+    depends_on:
+      api: { condition: service_healthy }
+
+  postgres:
+    image: postgres:18-alpine
+    environment: { POSTGRES_DB: chobblr, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}" }
+    volumes: ["postgres:/var/lib/postgresql"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres -d chobblr"], interval: 1s, retries: 60 }
+
+  redis:
+    image: redis:8-alpine
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 1s, retries: 60 }
+
+  reverb:
+    build: infra/reverb
+    image: chobblr-reverb
+    init: true
+    environment:
+      APP_KEY: ${APP_KEY}
+      REVERB_APP_ID: *reverb-id
+      REVERB_APP_KEY: ${REVERB_APP_KEY}
+      REVERB_APP_SECRET: ${REVERB_APP_SECRET}
+    ports: ["127.0.0.1:8180:8080"]
+
+  livekit:
+    image: livekit/livekit-server:v1.14.1
+    command: --config /etc/livekit.yaml
+    environment: { LIVEKIT_KEYS: "${LIVEKIT_KEYS}" }
+    volumes: ["./infra/dev/livekit.yaml:/etc/livekit.yaml:ro"]
+    ports: ["127.0.0.1:7880:7880", "127.0.0.1:7881:7881", "127.0.0.1:7882:7882/udp"]
+
+volumes:
+  api-target:
+  cargo-registry:
+  postgres:

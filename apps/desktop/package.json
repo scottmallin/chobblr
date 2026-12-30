@@ -1,0 +1,22 @@
+{
+  "name": "@chobblr/desktop",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node24 --external:electron --outfile=dist/main.js",
+    "start": "pnpm build && electron .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run src",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "^24",
+    "electron": "45.8.3",
+    "esbuild": "^0.28",
+    "typescript": "^5.9.3",
+    "vitest": "5.1.2"
+  }
+}

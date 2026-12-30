@@ -1,0 +1,26 @@
+{
+  "name": "chobblr",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "packageManager": "pnpm@12.8.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "stop": "docker compose down",
+    "format": "biome check --write .",
+    "lint": "biome check .",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "build": "pnpm --filter @chobblr/web build && pnpm --filter @chobblr/desktop build",
+    "test:desktop": "node scripts/test-desktop.mjs",
+    "api:format": "docker compose run --rm --no-deps api cargo fmt",
+    "api:check": "docker compose run --rm --no-deps api sh -c \"cargo fmt --check && cargo clippy --all-targets -- -D warnings\"",
+    "api:test": "docker compose run --rm api-test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12"
+  }
+}
