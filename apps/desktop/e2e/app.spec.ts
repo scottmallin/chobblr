@@ -17,7 +17,10 @@ test.beforeAll(async () => {
   });
   await new Promise<void>((resolve) => backend.listen(8199, 'localhost', resolve));
   const profile = mkdtempSync(path.join(tmpdir(), 'chobblr-e2e-'));
-  app = await _electron.launch({ args: ['.', `--user-data-dir=${profile}`] });
+  // A simulated microphone, so a refusal means the app refused, not that the computer has none.
+  app = await _electron.launch({
+    args: ['.', `--user-data-dir=${profile}`, '--use-fake-device-for-media-stream'],
+  });
   page = await app.firstWindow();
 });
 
